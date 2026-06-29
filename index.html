@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#05070d">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://accounts.google.com/gsi/client" defer></script>
 <style>
 :root{
   --bg:#05070d;
@@ -288,21 +288,30 @@ var accessToken = null;
 var tokenClient = null;
 
 function initGSI(){
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPES,
-    callback: function(resp){
-      if(resp && resp.access_token){
-        accessToken = resp.access_token;
-        showApp();
-      } else {
-        showSigninError('gagal login, coba lagi.');
+  if(typeof google === 'undefined' || !google.accounts){
+    // script GSI belum kelar dimuat, coba lagi sebentar
+    setTimeout(initGSI, 300);
+    return;
+  }
+  try{
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: function(resp){
+        if(resp && resp.access_token){
+          accessToken = resp.access_token;
+          showApp();
+        } else {
+          showSigninError('gagal login, coba lagi.');
+        }
+      },
+      error_callback: function(err){
+        showSigninError('login dibatalkan atau gagal: '+(err && err.type ? err.type : ''));
       }
-    },
-    error_callback: function(err){
-      showSigninError('login dibatalkan atau gagal: '+(err && err.type ? err.type : ''));
-    }
-  });
+    });
+  } catch(e){
+    showSigninError('gagal siapin login: '+e.message);
+  }
 }
 function showSigninError(msg){
   var el = document.getElementById('signinError');
@@ -845,6 +854,10 @@ document.addEventListener('DOMContentLoaded', function(){
 
   document.getElementById('signinBtn').onclick = function(){
     document.getElementById('signinError').style.display = 'none';
+    if(!tokenClient){
+      showSigninError('masih nyiapin login google, tunggu sebentar lalu coba lagi.');
+      return;
+    }
     tokenClient.requestAccessToken();
   };
   initGSI();
