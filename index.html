@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>P&L Calendar</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="P&L Calendar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#05070d;
+  --card:#10162a;
+  --card2:#161e38;
+  --line:#222b45;
+  --text:#eef1f7;
+  --muted:#7d88a3;
+  --green:#22c55e;
+  --green-soft:#16321f;
+  --red:#ef4444;
+  --red-soft:#3a1414;
+  --radius:16px;
+  --app-max:480px;
+}
+@media (min-width:600px){ :root{ --app-max:600px; } }
+@media (min-width:900px){ :root{ --app-max:760px; } }
+@media (min-width:1200px){ :root{ --app-max:900px; } }
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);height:100%;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.num{font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums;}
+#app{max-width:var(--app-max);margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;
+  background:var(--bg);padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));}
+
+.green{color:var(--green)!important;}
+.red{color:var(--red)!important;}
+.muted{color:var(--muted)!important;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 6px;gap:10px;}
+.topbar h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-0.2px;flex:1;}
+.back-btn{background:none;border:none;color:var(--text);font-size:22px;padding:2px 6px;cursor:pointer;}
+.year-select{background:var(--card2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;}
+
+.tabs{display:flex;gap:5px;margin:8px 18px 14px;background:var(--card);border-radius:12px;padding:4px;}
+.tabs button{flex:1;border:none;background:transparent;color:var(--muted);padding:9px 0;
+  border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;}
+.tabs button.active{background:var(--green);color:#06210f;}
+
+.section{padding:0 18px;}
+
+.total-card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+.total-card .label{color:var(--muted);font-size:13px;margin-bottom:6px;}
+.total-card .value{font-size:28px;font-weight:700;}
+.total-card .sub{color:var(--muted);font-size:12px;margin-top:4px;}
+
+.month-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding-bottom:6px;}
+.month-card{background:var(--card);border-radius:14px;padding:10px;cursor:pointer;}
+.month-card .mname{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+.mini-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:8px;}
+.mini-cell{aspect-ratio:1;border-radius:2px;background:#1c2440;}
+.mini-cell.mp{background:var(--green);}
+.mini-cell.ml{background:var(--red);}
+.month-card .mtotal{font-size:13px;font-weight:700;}
+
+.month-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.month-nav button{background:var(--card);border:none;color:var(--text);width:34px;height:34px;
+  border-radius:10px;font-size:18px;cursor:pointer;}
+.month-nav span{font-weight:700;font-size:15px;}
+
+.weekday-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;}
+.weekday-row span{text-align:center;font-size:11px;color:var(--muted);font-weight:600;display:block;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px;}
+.day-cell{aspect-ratio:0.8;border-radius:10px;background:var(--card);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;padding:3px;text-align:center;gap:2px;}
+.day-cell.empty{background:transparent;cursor:default;}
+.day-cell .dnum{font-size:13px;color:var(--muted);line-height:1.1;}
+.day-cell .dpnl{font-size:10px;font-weight:700;margin-top:1px;line-height:1.1;}
+.day-cell .dcount{font-size:8.5px;color:var(--muted);line-height:1.1;}
+.day-cell.profit{background:var(--green-soft);}
+.day-cell.profit .dpnl{color:var(--green);}
+.day-cell.loss{background:var(--red-soft);}
+.day-cell.loss .dpnl{color:var(--red);}
+.day-cell.today{box-shadow:inset 0 0 0 1.5px var(--green);}
+
+.week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:18px;}
+.week-row .day-cell{aspect-ratio:auto;height:76px;}
+
+.year-card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.year-card .yname{font-weight:700;font-size:16px;}
+.year-card .ytotal{font-weight:700;font-size:16px;}
+
+.stat-card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+.stat-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.stat-row .t{font-weight:700;font-size:15px;}
+.stat-card .big{font-size:24px;font-weight:700;}
+.stat-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.stat-pair .stat-card{margin-bottom:0;}
+.stat-pair .l{font-size:13px;font-weight:700;margin-bottom:6px;}
+.stat-pair .v{font-size:18px;font-weight:700;}
+
+.trade-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;}
+.trade-card .row1{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.trade-card .time{font-size:12.5px;color:var(--muted);font-weight:600;}
+.trade-card .edit{color:var(--green);font-size:13px;font-weight:600;background:none;border:none;cursor:pointer;padding:0;}
+.trade-card .amt{font-size:19px;font-weight:700;margin-bottom:4px;}
+.trade-card .meta{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.trade-card .note{font-size:13px;color:#c3c9da;}
+
+.fab{position:fixed;bottom:calc(88px + env(safe-area-inset-bottom,0px));
+  right:calc((100vw - min(var(--app-max),100vw)) / 2 + 18px);
+  width:52px;height:52px;border-radius:50%;background:var(--green);border:none;color:#06210f;
+  box-shadow:0 6px 16px rgba(34,197,94,0.4);cursor:pointer;z-index:30;
+  display:flex;align-items:center;justify-content:center;}
+.fab svg{width:24px;height:24px;}
+
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#0a0e1c;border-top:1px solid var(--line);
+  display:flex;max-width:var(--app-max);margin:0 auto;z-index:20;padding-bottom:env(safe-area-inset-bottom,0px);}
+.bottomnav button{flex:1;border:none;background:none;color:var(--muted);padding:12px 0 10px;
+  font-size:11px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.bottomnav button.active{color:var(--green);}
+.bottomnav .ic{display:flex;}
+.bottomnav .ic svg{width:20px;height:20px;}
+
+.total-card,.stat-card,.month-card,.year-card,.trade-card,.day-cell:not(.empty){border:1px solid var(--line);}
+
+.donut-wrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px;}
+.donut{width:190px;height:190px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.donut-hole{width:124px;height:124px;border-radius:50%;background:var(--card);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;}
+.donut-hole .l{font-size:11px;color:var(--muted);}
+.donut-hole .v{font-size:18px;font-weight:700;}
+.legend{display:flex;gap:22px;margin-top:14px;}
+.legend .item{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;}
+.legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+
+.detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;}
+
+.eqchart{width:100%;height:130px;display:block;margin-top:8px;overflow:visible;}
+.eqline{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.eqarea{opacity:0.14;}
+.eqzero{stroke:var(--line);stroke-width:1;stroke-dasharray:3,3;}
+.eqlabels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;}
+.detail-row:last-child{border-bottom:none;}
+.detail-row .k{color:var(--muted);}
+.detail-row .v{font-weight:700;}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+.overlay.show{display:flex;}
+.sheet{background:#0c1224;width:100%;max-width:var(--app-max);border-radius:20px 20px 0 0;padding:18px 18px 28px;
+  max-height:88vh;overflow-y:auto;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;}
+.field input,.field select,.field textarea{width:100%;background:var(--card2);border:1px solid var(--line);
+  color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;}
+.field textarea{resize:vertical;min-height:56px;}
+.field-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-row{display:flex;gap:10px;margin-top:6px;}
+.btn{flex:1;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;}
+.btn.primary{background:var(--green);color:#06210f;}
+.btn.ghost{background:var(--card2);color:var(--text);}
+
+.empty-state{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;}
+.loading{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;}
+</style>
+</head>
+<body>
+<div id="signinScreen" style="min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;">
+  <div style="width:64px;height:64px;border-radius:16px;background:#0a0e1c;display:flex;align-items:center;
+    justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.4);">
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#22c55e" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round"><polyline points="3,17 9,11 13,15 21,5"></polyline></svg>
+  </div>
+  <div>
+    <div style="font-size:20px;font-weight:700;margin-bottom:6px;">P&L Calendar</div>
+    <div style="font-size:13px;color:var(--muted);">login pakai akun Google kamu buat akses data trading</div>
+  </div>
+  <button id="signinBtn" style="background:var(--green);color:#06210f;border:none;border-radius:12px;
+    padding:13px 24px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:10px;">
+    <svg viewBox="0 0 48 48" width="18" height="18"><path fill="#06210f" d="M44.5 20H24v8.5h11.8C34.7 33.9 30 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6-6C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.1-2.7-.5-4z"></path></svg>
+    Sign in with Google
+  </button>
+  <div id="signinError" style="font-size:12px;color:var(--red);display:none;max-width:280px;"></div>
+</div>
+
+<div id="app" style="display:none;">
+  <div id="screen"></div>
+  <button class="fab" id="fabAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+  <div class="bottomnav">
+    <button id="navCal" class="active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>Calendar</button>
+    <button id="navAna"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg></span>Analytics</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 id="formTitle" style="margin:0;font-size:18px;">Tambah Trade</h2>
+      <button id="closeFormBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;">&times;</button>
+    </div>
+    <form id="tradeForm">
+      <div class="field"><label>Tanggal Entry</label><input type="date" name="date" required></div>
+      <div class="field-pair">
+        <div class="field"><label>Pair</label><input type="text" name="pair" placeholder="XAU/USD" required></div>
+        <div class="field"><label>Arah Entry</label>
+          <select name="direction" required>
+            <option value="">pilih</option>
+            <option value="Buy">Buy</option>
+            <option value="Sell">Sell</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-pair">
+        <div class="field"><label>Entry Price</label><input type="text" name="entry" placeholder="3350.50"></div>
+        <div class="field"><label>Risk(%) - Ratio</label><input type="text" name="risk" placeholder="1% - 1:2"></div>
+      </div>
+      <div class="field-pair">
+        <div class="field"><label>Stop Loss</label><input type="text" name="sl"></div>
+        <div class="field"><label>Take Profit</label><input type="text" name="tp"></div>
+      </div>
+      <div class="field"><label>Setup / Alasan Entry</label><textarea name="setup" placeholder="contoh: order block H1 + sweep liquidity"></textarea></div>
+      <div class="field"><label>Timeframe Analisa</label><input type="text" name="timeframe" placeholder="H1 / H4 / M15"></div>
+      <div class="field-pair">
+        <div class="field"><label>Hasil Trading</label>
+          <select name="result" required>
+            <option value="">pilih</option>
+            <option value="Profit">Profit</option>
+            <option value="Loss">Loss</option>
+            <option value="Breakeven">Breakeven</option>
+          </select>
+        </div>
+        <div class="field"><label>Nominal Hasil (Rp)</label><input type="number" step="1" name="amount" placeholder="0" required></div>
+      </div>
+      <div class="field"><label>Emosi Saat Entry</label><input type="text" name="emotion" placeholder="tenang / FOMO / ragu"></div>
+      <div class="field"><label>Evaluasi / Catatan</label><textarea name="notes" placeholder="apa yang bisa diperbaiki"></textarea></div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="cancelFormBtn">Batal</button>
+        <button type="submit" class="btn primary">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="modalOverlay">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:18px;">Kelola Modal</h2>
+      <button id="closeModalBtn" type="button" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;">&times;</button>
+    </div>
+    <div class="stat-card" style="margin-bottom:14px;">
+      <div style="color:var(--muted);font-size:13px;margin-bottom:4px;">Modal saat ini</div>
+      <div class="big" id="modalTotalDisplay">Rp0</div>
+    </div>
+    <form id="modalForm" style="margin-bottom:16px;">
+      <div class="field-pair">
+        <div class="field"><label>Tanggal</label><input type="date" name="mdate" required></div>
+        <div class="field"><label>Jenis</label>
+          <select name="mtype" required>
+            <option value="Deposit">Deposit (tambah)</option>
+            <option value="Withdraw">Withdraw (tarik)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Nominal (Rp)</label><input type="number" step="1" name="mamount" placeholder="0" required></div>
+      <div class="field"><label>Catatan</label><input type="text" name="mnote" placeholder="opsional"></div>
+      <button type="submit" class="btn primary" style="width:100%;">Tambah</button>
+    </form>
+    <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Riwayat</div>
+    <div id="modalHistory"></div>
+  </div>
+</div>
+
+<script>
+// ====== config & auth (Google Identity Services + Apps Script Execution API) ======
+var CLIENT_ID = '980014079402-knfg8caff70g841lh8e6fvog3708091j.apps.googleusercontent.com';
+var DEPLOYMENT_ID = 'AKfycby0lLgrwyYVa4oDmgkojXU3oXSLmFLikGak_zrmz_bW77li9-eA2tXKvlM33lOcknE-mw';
+var SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+var accessToken = null;
+var tokenClient = null;
+
+function initGSI(){
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: function(resp){
+      if(resp && resp.access_token){
+        accessToken = resp.access_token;
+        showApp();
+      } else {
+        showSigninError('gagal login, coba lagi.');
+      }
+    },
+    error_callback: function(err){
+      showSigninError('login dibatalkan atau gagal: '+(err && err.type ? err.type : ''));
+    }
+  });
+}
+function showSigninError(msg){
+  var el = document.getElementById('signinError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function showApp(){
+  document.getElementById('signinScreen').style.display = 'none';
+  document.getElementById('app').style.display = '';
+  init();
+}
+
+// panggil function di Apps Script lewat Execution API (scripts.run)
+function callScript(fnName, params){
+  return fetch('https://script.googleapis.com/v1/scripts/'+DEPLOYMENT_ID+':run', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer '+accessToken,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ function: fnName, parameters: params||[], devMode: true })
+  }).then(function(r){ return r.json(); }).then(function(data){
+    if(data.error){
+      var msg = data.error.message || JSON.stringify(data.error);
+      throw new Error(msg);
+    }
+    if(!data.response || typeof data.response.result === 'undefined'){
+      throw new Error('respons API kosong/gak terduga');
+    }
+    return JSON.parse(data.response.result);
+  });
+}
+
+var TRADES = [];
+var MODAL_ENTRIES = [];
+var MODAL_TOTAL = 0;
+var currentTab = 'calendar';
+var calPeriod = 'month';
+var viewYear = new Date().getFullYear();
+var viewMonth = new Date().getMonth();
+var viewWeekStart = startOfWeek(new Date());
+var editingRow = null;
+var selectedDate = null;
+
+var MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var WEEKDAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// ---------- helpers ----------
+function startOfWeek(d){ var dt=new Date(d); dt.setDate(dt.getDate()-dt.getDay()); dt.setHours(0,0,0,0); return dt; }
+function dateStrYMD(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function todayStr(){ var t=new Date(); return dateStrYMD(t.getFullYear(), t.getMonth(), t.getDate()); }
+function fmtAbs(n){ return 'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID'); }
+function fmtSigned(n){ return (n<0?'-':'')+'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID'); }
+function fmtWeekRange(start){ var end=new Date(start); end.setDate(end.getDate()+6);
+  return MONTH_NAMES[start.getMonth()]+' '+start.getDate()+' - '+MONTH_NAMES[end.getMonth()]+' '+end.getDate(); }
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+  return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+
+function groupByDate(){
+  var map = {};
+  TRADES.forEach(function(t){
+    if(!map[t.date]) map[t.date] = {pnl:0,count:0,trades:[]};
+    map[t.date].pnl += t.pnl;
+    map[t.date].count++;
+    map[t.date].trades.push(t);
+  });
+  return map;
+}
+function monthTotal(year,month){
+  var g = groupByDate(), total = 0;
+  Object.keys(g).forEach(function(d){
+    var dt = new Date(d+'T00:00:00');
+    if(dt.getFullYear()===year && dt.getMonth()===month) total += g[d].pnl;
+  });
+  return total;
+}
+function yearTotal(year){
+  var total=0;
+  for(var m=0;m<12;m++) total += monthTotal(year,m);
+  return total;
+}
+function availableYears(){
+  var set = {};
+  TRADES.forEach(function(t){ set[t.date.slice(0,4)] = true; });
+  var arr = Object.keys(set).map(Number);
+  if(arr.length===0) arr.push(new Date().getFullYear());
+  return arr.sort(function(a,b){ return b-a; });
+}
+
+// ---------- render: calendar ----------
+function renderYearMonths(){
+  var g = groupByDate(), html='';
+  for(var m=0;m<12;m++){
+    var dim = new Date(viewYear, m+1, 0).getDate();
+    var cells='';
+    for(var d=1; d<=dim; d++){
+      var ds = dateStrYMD(viewYear,m,d);
+      var day = g[ds];
+      var cls = 'mini-cell';
+      if(day){ cls += day.pnl>0?' mp':(day.pnl<0?' ml':''); }
+      cells += '<div class="'+cls+'"></div>';
+    }
+    var total = monthTotal(viewYear,m);
+    var tcls = total>0?'green':(total<0?'red':'muted');
+    html += '<div class="month-card" data-action="open-month" data-month="'+m+'">'+
+      '<div class="mname">'+MONTH_NAMES[m]+'</div>'+
+      '<div class="mini-cal">'+cells+'</div>'+
+      '<div class="mtotal '+tcls+'">'+fmtSigned(total)+'</div></div>';
+  }
+  return html;
+}
+function renderMonthView(){
+  var g = groupByDate();
+  var first = new Date(viewYear, viewMonth, 1);
+  var startDow = first.getDay();
+  var dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  var cells='';
+  for(var i=0;i<startDow;i++) cells += '<div class="day-cell empty"></div>';
+  var todayS = todayStr();
+  for(var d=1; d<=dim; d++){
+    var ds = dateStrYMD(viewYear, viewMonth, d);
+    var day = g[ds];
+    var cls = 'day-cell';
+    if(day){ cls += day.pnl>0?' profit':(day.pnl<0?' loss':''); }
+    if(ds===todayS) cls += ' today';
+    cells += '<div class="'+cls+'" data-action="open-day" data-date="'+ds+'">'+
+      '<div class="dnum">'+d+'</div>'+
+      (day?'<div class="dpnl">'+fmtAbs(day.pnl)+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
+  }
+  return '<div class="month-nav">'+
+    '<button data-action="prev-month">&#8249;</button>'+
+    '<span>'+MONTH_NAMES[viewMonth]+' '+viewYear+'</span>'+
+    '<button data-action="next-month">&#8250;</button></div>'+
+    '<div class="weekday-row"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>'+
+    '<div class="cal-grid">'+cells+'</div>';
+}
+function renderWeekView(){
+  var g = groupByDate(), cells='';
+  for(var i=0;i<7;i++){
+    var dt = new Date(viewWeekStart); dt.setDate(dt.getDate()+i);
+    var ds = dateStrYMD(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    var day = g[ds];
+    var cls = 'day-cell';
+    if(day) cls += day.pnl>0?' profit':(day.pnl<0?' loss':'');
+    if(ds===todayStr()) cls += ' today';
+    cells += '<div class="'+cls+'" data-action="open-day" data-date="'+ds+'">'+
+      '<div class="dnum">'+WEEKDAY_NAMES[i].slice(0,3)+' '+dt.getDate()+'</div>'+
+      (day?'<div class="dpnl">'+fmtAbs(day.pnl)+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
+  }
+  return '<div class="month-nav">'+
+    '<button data-action="prev-week">&#8249;</button>'+
+    '<span>'+fmtWeekRange(viewWeekStart)+'</span>'+
+    '<button data-action="next-week">&#8250;</button></div>'+
+    '<div class="week-row">'+cells+'</div>';
+}
+function renderAllTimeView(){
+  var years = availableYears(), rows='';
+  years.forEach(function(y){
+    var total = yearTotal(y);
+    var cls = total>0?'green':(total<0?'red':'muted');
+    rows += '<div class="year-card" data-action="open-year" data-year="'+y+'">'+
+      '<div class="yname">'+y+'</div><div class="ytotal '+cls+'">'+fmtSigned(total)+'</div></div>';
+  });
+  return rows || '<div class="empty-state">belum ada data trade</div>';
+}
+function renderCalendarHTML(){
+  var totalCard='', body='';
+  if(calPeriod==='year'){
+    var t1 = yearTotal(viewYear);
+    totalCard = '<div class="total-card"><div class="label">Total P&L</div>'+
+      '<div class="value '+(t1>=0?'green':'red')+'">'+fmtSigned(t1)+'</div>'+
+      '<div class="sub">in '+viewYear+'</div></div>';
+    body = '<div class="month-grid">'+renderYearMonths()+'</div>';
+  } else if(calPeriod==='month'){
+    var t2 = monthTotal(viewYear, viewMonth);
+    totalCard = '<div class="total-card"><div class="label">Total P&L</div>'+
+      '<div class="value '+(t2>=0?'green':'red')+'">'+fmtSigned(t2)+'</div>'+
+      '<div class="sub">'+MONTH_NAMES[viewMonth]+' '+viewYear+'</div></div>';
+    body = renderMonthView();
+  } else if(calPeriod==='week'){
+    var g=groupByDate(), wt=0;
+    for(var i=0;i<7;i++){
+      var dt=new Date(viewWeekStart); dt.setDate(dt.getDate()+i);
+      var ds=dateStrYMD(dt.getFullYear(),dt.getMonth(),dt.getDate());
+      if(g[ds]) wt+=g[ds].pnl;
+    }
+    totalCard = '<div class="total-card"><div class="label">Total P&L</div>'+
+      '<div class="value '+(wt>=0?'green':'red')+'">'+fmtSigned(wt)+'</div>'+
+      '<div class="sub">minggu ini</div></div>';
+    body = renderWeekView();
+  } else {
+    body = renderAllTimeView();
+  }
+  var yearOpts = availableYears().map(function(y){
+    return '<option value="'+y+'"'+(y===viewYear?' selected':'')+'>'+y+'</option>';
+  }).join('');
+  return '<div class="topbar"><h1>P&amp;L Calendar</h1>'+
+    (calPeriod!=='all' ? '<select id="yearSelect" class="year-select">'+yearOpts+'</select>' : '')+
+    '</div>'+
+    '<div class="tabs">'+
+      '<button data-action="set-period" data-period="week" class="'+(calPeriod==='week'?'active':'')+'">Week</button>'+
+      '<button data-action="set-period" data-period="month" class="'+(calPeriod==='month'?'active':'')+'">Month</button>'+
+      '<button data-action="set-period" data-period="year" class="'+(calPeriod==='year'?'active':'')+'">Year</button>'+
+      '<button data-action="set-period" data-period="all" class="'+(calPeriod==='all'?'active':'')+'">All time</button>'+
+    '</div>'+
+    '<div class="section">'+(calPeriod!=='all'?totalCard:'')+body+'</div>';
+}
+
+// ---------- render: day detail ----------
+function renderDayDetailHTML(ds){
+  var dayTrades = TRADES.filter(function(t){ return t.date===ds; })
+    .sort(function(a,b){ return (b.timestamp||'').localeCompare(a.timestamp||''); });
+  var profits = dayTrades.filter(function(t){ return t.pnl>0; });
+  var losses = dayTrades.filter(function(t){ return t.pnl<0; });
+  var total = dayTrades.reduce(function(s,t){ return s+t.pnl; },0);
+  var profitSum = profits.reduce(function(s,t){ return s+t.pnl; },0);
+  var lossSum = losses.reduce(function(s,t){ return s+t.pnl; },0);
+  var parts = ds.split('-'); var y=+parts[0], m=+parts[1], d=+parts[2];
+  var niceDate = MONTH_NAMES[m-1]+' '+d+' '+y;
+
+  var tradesHtml = dayTrades.map(function(t){
+    var time = t.timestamp ? new Date(t.timestamp).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : '';
+    var cls = t.pnl>0?'green':(t.pnl<0?'red':'muted');
+    return '<div class="trade-card">'+
+      '<div class="row1"><span class="time">'+time+' &middot; '+escapeHtml(t.pair)+'</span>'+
+      '<span><button class="edit" data-action="edit-trade" data-row="'+t.rowIndex+'">Edit</button>'+
+      '<button class="edit red" style="margin-left:10px;" data-action="delete-trade" data-row="'+t.rowIndex+'">Hapus</button></span></div>'+
+      '<div class="amt '+cls+'">'+fmtSigned(t.pnl)+'</div>'+
+      '<div class="meta">'+escapeHtml(t.direction)+' &middot; '+escapeHtml(t.timeframe||'-')+' &middot; '+escapeHtml(t.result)+'</div>'+
+      '<div class="note">'+escapeHtml(t.notes||'-')+'</div></div>';
+  }).join('');
+
+  return '<div class="topbar"><button class="back-btn" data-action="back-day">&#8592;</button>'+
+    '<h1>'+niceDate+'</h1><span style="width:26px"></span></div>'+
+    '<div class="section">'+
+      '<div class="stat-card"><div class="stat-row"><span class="t">Intraday PnL ('+dayTrades.length+')</span></div>'+
+      '<div class="big '+(total>=0?'green':'red')+'">'+fmtSigned(total)+'</div></div>'+
+      '<div class="stat-pair">'+
+        '<div class="stat-card"><div class="l green">Profits ('+profits.length+')</div><div class="v green">'+fmtAbs(profitSum)+'</div></div>'+
+        '<div class="stat-card"><div class="l red">Losses ('+losses.length+')</div><div class="v red">'+fmtAbs(lossSum)+'</div></div>'+
+      '</div>'+
+      '<div class="stat-row"><span class="t">Recent trades</span></div>'+
+      (tradesHtml || '<div class="empty-state">belum ada trade di tanggal ini</div>')+
+    '</div>';
+}
+
+// ---------- equity curve (svg, kurva halus) ----------
+function buildSmoothPath(pts){
+  if(pts.length===0) return '';
+  if(pts.length===1) return 'M'+pts[0].x+','+pts[0].y;
+  var d = 'M'+pts[0].x+','+pts[0].y+' ';
+  for(var i=0;i<pts.length-1;i++){
+    var p0 = pts[i-1] || pts[i];
+    var p1 = pts[i];
+    var p2 = pts[i+1];
+    var p3 = pts[i+2] || p2;
+    var cp1x = p1.x + (p2.x-p0.x)/6;
+    var cp1y = p1.y + (p2.y-p0.y)/6;
+    var cp2x = p2.x - (p3.x-p1.x)/6;
+    var cp2y = p2.y - (p3.y-p1.y)/6;
+    d += 'C'+cp1x+','+cp1y+' '+cp2x+','+cp2y+' '+p2.x+','+p2.y+' ';
+  }
+  return d;
+}
+function renderEquityCurve(){
+  var g = groupByDate();
+  var dates = Object.keys(g).sort();
+  if(dates.length===0){
+    return '<div class="stat-card"><div class="stat-row"><span class="t">Tren P&L</span></div>'+
+      '<div class="empty-state" style="padding:20px 0;">belum ada data buat ditampilin</div></div>';
+  }
+  var cum = 0;
+  var values = dates.map(function(d){ cum += g[d].pnl; return cum; });
+  var n = values.length;
+
+  var W = 320, H = 130, padL = 6, padR = 6, padT = 14, padB = 6;
+  var minV = Math.min(0, Math.min.apply(null, values));
+  var maxV = Math.max(0, Math.max.apply(null, values));
+  if(minV===maxV){ minV -= 1; maxV += 1; }
+
+  var pts = values.map(function(v,i){
+    var x = n===1 ? (padL+(W-padL-padR)/2) : padL + (i/(n-1))*(W-padL-padR);
+    var y = padT + (1 - (v-minV)/(maxV-minV)) * (H-padT-padB);
+    return {x:x, y:y};
+  });
+
+  var linePath = buildSmoothPath(pts);
+  var zeroY = padT + (1 - (0-minV)/(maxV-minV)) * (H-padT-padB);
+  var areaPath = n>1
+    ? linePath+' L'+pts[n-1].x+','+zeroY+' L'+pts[0].x+','+zeroY+' Z'
+    : '';
+
+  var last = values[n-1];
+  var lineColor = last>=0 ? 'var(--green)' : 'var(--red)';
+
+  var dots = pts.map(function(p,i){
+    return '<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="'+(values[i]>=0?'var(--green)':'var(--red)')+'"></circle>';
+  }).join('');
+
+  return '<div class="stat-card">'+
+    '<div class="stat-row"><span class="t">Tren P&L</span><span class="v '+(last>=0?'green':'red')+'" style="font-size:15px;">'+fmtSigned(last)+'</span></div>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" class="eqchart" preserveAspectRatio="none">'+
+      '<line x1="'+padL+'" y1="'+zeroY+'" x2="'+(W-padR)+'" y2="'+zeroY+'" class="eqzero"></line>'+
+      (areaPath?'<path d="'+areaPath+'" fill="'+lineColor+'" class="eqarea"></path>':'')+
+      '<path d="'+linePath+'" fill="none" stroke="'+lineColor+'" class="eqline"></path>'+
+      dots+
+    '</svg>'+
+    '<div class="eqlabels"><span>'+dates[0]+'</span><span>'+dates[n-1]+'</span></div>'+
+  '</div>';
+}
+
+// ---------- render: analytics ----------
+function renderAnalyticsHTML(){
+  var profits = TRADES.filter(function(t){ return t.pnl>0; });
+  var losses = TRADES.filter(function(t){ return t.pnl<0; });
+  var totalProfit = profits.reduce(function(s,t){ return s+t.pnl; },0);
+  var totalLoss = losses.reduce(function(s,t){ return s+t.pnl; },0);
+  var net = totalProfit + totalLoss;
+  var sumAbs = totalProfit + Math.abs(totalLoss);
+  var profitPct = sumAbs>0 ? (totalProfit/sumAbs*100) : 0;
+  var lossPct = 100 - profitPct;
+  var days = Object.keys(groupByDate()).length;
+  var dailyAvg = days>0 ? net/days : 0;
+  var totalCount = TRADES.length;
+  var winRate = totalCount>0 ? (profits.length/totalCount*100) : 0;
+  var gradient = sumAbs>0
+    ? 'conic-gradient(var(--green) 0 '+profitPct+'%, var(--red) '+profitPct+'% 100%)'
+    : 'conic-gradient(var(--card2) 0 100%)';
+
+  var returnPct = MODAL_TOTAL>0 ? (net/MODAL_TOTAL*100) : null;
+
+  return '<div class="topbar"><h1>Analytics</h1></div>'+
+    '<div class="section">'+
+      '<div class="stat-card"><div class="stat-row"><span class="t">Modal</span>'+
+        '<button class="edit" data-action="open-modal">Kelola</button></div>'+
+        '<div class="big">'+fmtAbs(MODAL_TOTAL)+'</div>'+
+        (returnPct!==null
+          ? '<div class="sub" style="margin-top:6px;">Return: <span class="'+(returnPct>=0?'green':'red')+'">'+(returnPct>=0?'+':'')+returnPct.toFixed(1)+'%</span></div>'
+          : '<div class="sub" style="margin-top:6px;">isi modal dulu buat liat % return</div>')+
+      '</div>'+
+      '<div class="stat-card"><div class="stat-row"><span class="t">Profit and Loss</span></div>'+
+        '<div class="detail-row"><span class="k">Total Profit</span><span class="v green">'+fmtAbs(totalProfit)+'</span></div>'+
+        '<div class="detail-row"><span class="k">Total Loss</span><span class="v red">'+fmtSigned(totalLoss)+'</span></div>'+
+        '<div class="donut-wrap"><div class="donut" style="background:'+gradient+'">'+
+          '<div class="donut-hole"><div class="l">Net PnL</div><div class="v '+(net>=0?'green':'red')+'">'+fmtSigned(net)+'</div></div></div>'+
+          '<div class="legend">'+
+            '<div class="item"><span class="dot" style="background:var(--green)"></span>Profit '+profitPct.toFixed(1)+'%</div>'+
+            '<div class="item"><span class="dot" style="background:var(--red)"></span>Loss '+lossPct.toFixed(1)+'%</div>'+
+          '</div></div>'+
+      '</div>'+
+      renderEquityCurve()+
+      '<div class="stat-card"><div class="stat-row"><span class="t">Details</span></div>'+
+        '<div class="detail-row"><span class="k">Daily Average PnL</span><span class="v">'+fmtSigned(dailyAvg)+'</span></div>'+
+        '<div class="detail-row"><span class="k">Trading days</span><span class="v">'+days+'</span></div>'+
+        '<div class="detail-row"><span class="k">Total trades</span><span class="v">'+totalCount+'</span></div>'+
+        '<div class="detail-row"><span class="k">Win rate</span><span class="v">'+winRate.toFixed(1)+'%</span></div>'+
+      '</div>'+
+    '</div>';
+}
+
+// ---------- screen dispatcher ----------
+function renderScreen(){
+  var el = document.getElementById('screen');
+  if(currentTab==='analytics'){ el.innerHTML = renderAnalyticsHTML(); return; }
+  if(selectedDate){ el.innerHTML = renderDayDetailHTML(selectedDate); return; }
+  el.innerHTML = renderCalendarHTML();
+}
+function setActiveNav(){
+  document.getElementById('navCal').classList.toggle('active', currentTab==='calendar');
+  document.getElementById('navAna').classList.toggle('active', currentTab==='analytics');
+  document.getElementById('fabAdd').style.display = (currentTab==='calendar' && !selectedDate) ? 'flex':'none';
+}
+
+// ---------- form ----------
+function openForm(mode, rowIndex){
+  editingRow = mode==='edit' ? rowIndex : null;
+  var form = document.getElementById('tradeForm');
+  document.getElementById('formTitle').textContent = mode==='edit' ? 'Edit Trade' : 'Tambah Trade';
+  if(mode==='edit'){
+    var tr = TRADES.filter(function(x){ return x.rowIndex===rowIndex; })[0];
+    form.date.value = tr.date;
+    form.pair.value = tr.pair;
+    form.direction.value = tr.direction;
+    form.entry.value = tr.entry;
+    form.sl.value = tr.sl;
+    form.tp.value = tr.tp;
+    form.risk.value = tr.risk;
+    form.setup.value = tr.setup;
+    form.timeframe.value = tr.timeframe;
+    form.result.value = tr.result;
+    form.amount.value = tr.amount;
+    form.emotion.value = tr.emotion;
+    form.notes.value = tr.notes;
+  } else {
+    form.reset();
+    form.date.value = selectedDate || todayStr();
+  }
+  document.getElementById('overlay').classList.add('show');
+}
+function closeForm(){ document.getElementById('overlay').classList.remove('show'); }
+
+// ---------- modal (kelola modal) ----------
+function renderModalHistory(){
+  var html = MODAL_ENTRIES.slice().reverse().map(function(e){
+    var isWithdraw = e.type.toLowerCase().indexOf('with')===0 || e.type.toLowerCase().indexOf('tarik')===0;
+    var sign = isWithdraw ? '-' : '+';
+    var cls = isWithdraw ? 'red' : 'green';
+    return '<div class="trade-card"><div class="row1"><span class="time">'+e.date+' &middot; '+escapeHtml(e.type)+'</span>'+
+      '<button class="edit red" data-action="delete-modal" data-row="'+e.rowIndex+'">Hapus</button></div>'+
+      '<div class="amt '+cls+'">'+sign+fmtAbs(e.amount)+'</div>'+
+      (e.note?'<div class="note">'+escapeHtml(e.note)+'</div>':'')+
+      '</div>';
+  }).join('');
+  document.getElementById('modalHistory').innerHTML = html || '<div class="empty-state">belum ada riwayat modal</div>';
+}
+function openModalSheet(){
+  document.getElementById('modalTotalDisplay').textContent = fmtAbs(MODAL_TOTAL);
+  var f = document.getElementById('modalForm');
+  f.reset();
+  f.mdate.value = todayStr();
+  renderModalHistory();
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModalSheet(){ document.getElementById('modalOverlay').classList.remove('show'); }
+
+// ---------- init & events ----------
+function loadModalData_(cb){
+  callScript('getModalData', []).then(function(m){
+    MODAL_ENTRIES = m.entries; MODAL_TOTAL = m.total;
+    cb();
+  }).catch(function(){
+    MODAL_ENTRIES = []; MODAL_TOTAL = 0;
+    cb();
+  });
+}
+function init(){
+  document.getElementById('screen').innerHTML = '<div class="loading">memuat data...</div>';
+  callScript('getAllTrades', []).then(function(trades){
+    TRADES = trades;
+    loadModalData_(function(){ renderScreen(); setActiveNav(); });
+  }).catch(function(err){
+    document.getElementById('screen').innerHTML = '<div class="empty-state">gagal memuat data: '+escapeHtml(err.message)+'</div>';
+  });
+}
+
+// fix quirk: wrapper iframe apps script kadang gak ngukur tinggi vh dgn benar,
+// jadi tinggi halaman dipaksa pakai window.innerHeight asli
+function setAppHeight(){
+  var h = window.innerHeight + 'px';
+  document.documentElement.style.height = h;
+  document.body.style.height = h;
+  document.getElementById('app').style.minHeight = h;
+}
+window.addEventListener('resize', setAppHeight);
+window.addEventListener('orientationchange', setAppHeight);
+
+document.addEventListener('DOMContentLoaded', function(){
+  setAppHeight();
+  document.getElementById('navCal').onclick = function(){ currentTab='calendar'; selectedDate=null; setActiveNav(); renderScreen(); };
+  document.getElementById('navAna').onclick = function(){ currentTab='analytics'; setActiveNav(); renderScreen(); };
+  document.getElementById('fabAdd').onclick = function(){ openForm('add'); };
+  document.getElementById('closeFormBtn').onclick = closeForm;
+  document.getElementById('cancelFormBtn').onclick = closeForm;
+
+  document.getElementById('screen').addEventListener('click', function(e){
+    var t = e.target.closest('[data-action]');
+    if(!t) return;
+    var action = t.dataset.action;
+    if(action==='set-period'){ calPeriod = t.dataset.period; renderScreen(); }
+    else if(action==='prev-month'){ viewMonth--; if(viewMonth<0){viewMonth=11; viewYear--;} renderScreen(); }
+    else if(action==='next-month'){ viewMonth++; if(viewMonth>11){viewMonth=0; viewYear++;} renderScreen(); }
+    else if(action==='prev-week'){ viewWeekStart.setDate(viewWeekStart.getDate()-7); renderScreen(); }
+    else if(action==='next-week'){ viewWeekStart.setDate(viewWeekStart.getDate()+7); renderScreen(); }
+    else if(action==='open-month'){ viewMonth = parseInt(t.dataset.month); calPeriod='month'; renderScreen(); }
+    else if(action==='open-year'){ viewYear = parseInt(t.dataset.year); calPeriod='year'; renderScreen(); }
+    else if(action==='open-day'){ selectedDate = t.dataset.date; setActiveNav(); renderScreen(); }
+    else if(action==='back-day'){ selectedDate = null; setActiveNav(); renderScreen(); }
+    else if(action==='edit-trade'){ openForm('edit', parseInt(t.dataset.row)); }
+    else if(action==='delete-trade'){
+      if(confirm('Hapus trade ini?')){
+        callScript('deleteTrade', [parseInt(t.dataset.row)]).then(function(trades){ TRADES=trades; renderScreen(); });
+      }
+    }
+    else if(action==='open-modal'){ openModalSheet(); }
+  });
+
+  document.getElementById('closeModalBtn').onclick = closeModalSheet;
+
+  document.getElementById('modalOverlay').addEventListener('click', function(e){
+    var t = e.target.closest('[data-action]');
+    if(!t) return;
+    if(t.dataset.action==='delete-modal'){
+      if(confirm('Hapus riwayat modal ini?')){
+        callScript('deleteModalEntry', [parseInt(t.dataset.row)]).then(function(m){
+          MODAL_ENTRIES=m.entries; MODAL_TOTAL=m.total;
+          document.getElementById('modalTotalDisplay').textContent = fmtAbs(MODAL_TOTAL);
+          renderModalHistory();
+        });
+      }
+    }
+  });
+
+  document.getElementById('modalForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = e.target;
+    var data = { date: f.mdate.value, type: f.mtype.value, amount: f.mamount.value, note: f.mnote.value };
+    var btn = f.querySelector('.btn.primary');
+    btn.disabled = true; btn.textContent = 'Menyimpan...';
+    callScript('addModalEntry', [data]).then(function(m){
+      MODAL_ENTRIES=m.entries; MODAL_TOTAL=m.total;
+      btn.disabled = false; btn.textContent = 'Tambah';
+      f.reset(); f.mdate.value = todayStr();
+      document.getElementById('modalTotalDisplay').textContent = fmtAbs(MODAL_TOTAL);
+      renderModalHistory();
+    }).catch(function(err){ btn.disabled=false; btn.textContent='Tambah'; alert('gagal simpan: '+err.message); });
+  });
+
+  document.getElementById('screen').addEventListener('change', function(e){
+    if(e.target.id==='yearSelect'){ viewYear = parseInt(e.target.value); renderScreen(); }
+  });
+
+  document.getElementById('tradeForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = e.target;
+    var data = {
+      date: f.date.value, pair: f.pair.value, direction: f.direction.value,
+      entry: f.entry.value, sl: f.sl.value, tp: f.tp.value, risk: f.risk.value,
+      setup: f.setup.value, timeframe: f.timeframe.value, result: f.result.value,
+      amount: f.amount.value, emotion: f.emotion.value, notes: f.notes.value
+    };
+    var btn = f.querySelector('.btn.primary');
+    btn.disabled = true; btn.textContent = 'Menyimpan...';
+    function done(trades){
+      TRADES = trades; closeForm(); btn.disabled=false; btn.textContent='Simpan'; renderScreen();
+    }
+    function fail(err){ btn.disabled=false; btn.textContent='Simpan'; alert('gagal simpan: '+err.message); }
+    if(editingRow){ callScript('updateTrade', [editingRow, data]).then(done).catch(fail); }
+    else { callScript('addTrade', [data]).then(done).catch(fail); }
+  });
+
+  document.getElementById('signinBtn').onclick = function(){
+    document.getElementById('signinError').style.display = 'none';
+    tokenClient.requestAccessToken();
+  };
+  initGSI();
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('service-worker.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
