@@ -39,11 +39,11 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);height:100%;
   -webkit-tap-highlight-color:transparent;
   -webkit-touch-callout:none;
   overscroll-behavior:none;
-  touch-action:pan-x pan-y;}
+  touch-action:manipulation;}
 input,textarea,select{
   -webkit-user-select:text;user-select:text;
   -webkit-touch-callout:default;
-  touch-action:manipulation;}
+  touch-action:auto;}
 .num{font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums;}
 #app{max-width:var(--app-max);margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;
   background:var(--bg);padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));}
@@ -88,11 +88,11 @@ input,textarea,select{
 .weekday-row span{text-align:center;font-size:11px;color:var(--muted);font-weight:600;display:block;}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px;}
 .day-cell{aspect-ratio:0.8;border-radius:10px;background:var(--card);display:flex;flex-direction:column;
-  align-items:center;justify-content:center;cursor:pointer;padding:3px;text-align:center;gap:2px;overflow:hidden;}
+  align-items:center;justify-content:center;cursor:pointer;padding:3px;text-align:center;gap:2px;}
 .day-cell.empty{background:transparent;cursor:default;}
 .day-cell .dnum{font-size:13px;color:var(--muted);line-height:1.1;}
-.day-cell .dpnl{font-weight:700;margin-top:1px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
-.day-cell .dcount{font-size:8px;color:var(--muted);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.day-cell .dpnl{font-size:10px;font-weight:700;margin-top:1px;line-height:1.1;}
+.day-cell .dcount{font-size:8.5px;color:var(--muted);line-height:1.1;}
 .day-cell.profit{background:var(--green-soft);}
 .day-cell.profit .dpnl{color:var(--green);}
 .day-cell.loss{background:var(--red-soft);}
@@ -162,66 +162,23 @@ input,textarea,select{
 .detail-row .k{color:var(--muted);}
 .detail-row .v{font-weight:700;}
 
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center;z-index:50;
-  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease;}
-.overlay.show{opacity:1;visibility:visible;pointer-events:auto;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+.overlay.show{display:flex;}
 .sheet{background:#0c1224;width:100%;max-width:var(--app-max);border-radius:20px 20px 0 0;padding:18px 18px 28px;
-  max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);}
-.overlay.show .sheet{transform:translateY(0);}
+  max-height:88vh;overflow-y:auto;}
 .field{margin-bottom:12px;}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;}
 .field input,.field select,.field textarea{width:100%;background:var(--card2);border:1px solid var(--line);
-  color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;transition:border-color .15s ease;}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green);outline:none;}
+  color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;}
 .field textarea{resize:vertical;min-height:56px;}
 .field-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .btn-row{display:flex;gap:10px;margin-top:6px;}
-.btn{flex:1;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;
-  transition:transform .12s ease,opacity .12s ease;}
-.btn:active{transform:scale(0.96);opacity:0.88;}
+.btn{flex:1;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;}
 .btn.primary{background:var(--green);color:#06210f;}
 .btn.ghost{background:var(--card2);color:var(--text);}
 
 .empty-state{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;}
 .loading{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;}
-
-/* ---------- animasi & efek gerak ---------- */
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
-@keyframes slideFwd{from{opacity:0;transform:translateX(26px);}to{opacity:1;transform:translateX(0);}}
-@keyframes slideBack{from{opacity:0;transform:translateX(-26px);}to{opacity:1;transform:translateX(0);}}
-@keyframes popIn{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:scale(1);}}
-@keyframes pulseGlow{0%,100%{box-shadow:0 6px 16px rgba(34,197,94,.4);}50%{box-shadow:0 6px 22px rgba(34,197,94,.65);}}
-
-#screen{will-change:transform,opacity;}
-.anim-fade{animation:fadeUp .26s ease both;}
-.anim-slide-fwd{animation:slideFwd .26s cubic-bezier(.25,.8,.4,1) both;}
-.anim-slide-back{animation:slideBack .26s cubic-bezier(.25,.8,.4,1) both;}
-
-.tabs button{transition:background-color .22s ease,color .22s ease,transform .12s ease;}
-.tabs button:active{transform:scale(0.95);}
-
-.month-nav button{transition:transform .12s ease,background-color .15s ease;}
-.month-nav button:active{transform:scale(0.88);background-color:var(--card2);}
-
-.day-cell{transition:transform .12s ease,background-color .2s ease;}
-.day-cell:not(.empty):active{transform:scale(0.92);}
-
-.month-card,.year-card,.trade-card{transition:transform .12s ease;}
-.month-card:active,.year-card:active,.trade-card:active{transform:scale(0.97);}
-
-.bottomnav button{transition:color .2s ease,transform .12s ease;}
-.bottomnav button:active{transform:scale(0.92);}
-
-.fab{transition:transform .15s cubic-bezier(.34,1.56,.64,1);animation:popIn .35s cubic-bezier(.34,1.56,.64,1) both,pulseGlow 2.6s ease-in-out 1.2s infinite;}
-.fab:active{transform:scale(0.88);}
-
-.back-btn{transition:transform .12s ease,opacity .15s ease;}
-.back-btn:active{transform:scale(0.85);opacity:0.7;}
-
-@media (prefers-reduced-motion:reduce){
-  .anim-fade,.anim-slide-fwd,.anim-slide-back,.fab{animation:none!important;}
-  *{transition-duration:0.01ms!important;}
-}
 </style>
 </head>
 <body>
@@ -462,14 +419,6 @@ function dateStrYMD(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(
 function todayStr(){ var t=new Date(); return dateStrYMD(t.getFullYear(), t.getMonth(), t.getDate()); }
 function fmtAbs(n){ return 'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID'); }
 function fmtSigned(n){ return (n<0?'-':'')+'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID'); }
-function dayPnlFontSize(s){
-  var len = s.length;
-  if(len<=8) return 9;
-  if(len<=9) return 8.3;
-  if(len<=10) return 7.6;
-  if(len<=12) return 6.8;
-  return 6.2;
-}
 function fmtWeekRange(start){ var end=new Date(start); end.setDate(end.getDate()+6);
   return MONTH_NAMES[start.getMonth()]+' '+start.getDate()+' - '+MONTH_NAMES[end.getMonth()]+' '+end.getDate(); }
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
@@ -542,10 +491,9 @@ function renderMonthView(){
     var cls = 'day-cell';
     if(day){ cls += day.pnl>0?' profit':(day.pnl<0?' loss':''); }
     if(ds===todayS) cls += ' today';
-    var pnlText = day ? fmtAbs(day.pnl) : '';
     cells += '<div class="'+cls+'" data-action="open-day" data-date="'+ds+'">'+
       '<div class="dnum">'+d+'</div>'+
-      (day?'<div class="dpnl" style="font-size:'+dayPnlFontSize(pnlText)+'px">'+pnlText+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
+      (day?'<div class="dpnl">'+fmtAbs(day.pnl)+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
   }
   return '<div class="month-nav">'+
     '<button data-action="prev-month">&#8249;</button>'+
@@ -563,10 +511,9 @@ function renderWeekView(){
     var cls = 'day-cell';
     if(day) cls += day.pnl>0?' profit':(day.pnl<0?' loss':'');
     if(ds===todayStr()) cls += ' today';
-    var pnlTextW = day ? fmtAbs(day.pnl) : '';
     cells += '<div class="'+cls+'" data-action="open-day" data-date="'+ds+'">'+
       '<div class="dnum">'+WEEKDAY_NAMES[i].slice(0,3)+' '+dt.getDate()+'</div>'+
-      (day?'<div class="dpnl" style="font-size:'+dayPnlFontSize(pnlTextW)+'px">'+pnlTextW+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
+      (day?'<div class="dpnl">'+fmtAbs(day.pnl)+'</div><div class="dcount">'+day.count+' trade</div>':'')+'</div>';
   }
   return '<div class="month-nav">'+
     '<button data-action="prev-week">&#8249;</button>'+
@@ -749,15 +696,18 @@ function renderAnalyticsHTML(){
     : 'conic-gradient(var(--card2) 0 100%)';
 
   var returnPct = MODAL_TOTAL>0 ? (net/MODAL_TOTAL*100) : null;
+  var saldoNow = MODAL_TOTAL + net;
 
   return '<div class="topbar"><h1>Analytics</h1></div>'+
     '<div class="section">'+
       '<div class="stat-card"><div class="stat-row"><span class="t">Modal</span>'+
         '<button class="edit" data-action="open-modal">Kelola</button></div>'+
         '<div class="big">'+fmtAbs(MODAL_TOTAL)+'</div>'+
-        (returnPct!==null
-          ? '<div class="sub" style="margin-top:6px;">Return: <span class="'+(returnPct>=0?'green':'red')+'">'+(returnPct>=0?'+':'')+returnPct.toFixed(1)+'%</span></div>'
-          : '<div class="sub" style="margin-top:6px;">isi modal dulu buat liat % return</div>')+
+        (MODAL_TOTAL>0
+          ? '<div class="detail-row" style="border:none;padding:8px 0 2px;"><span class="k">Saldo saat ini</span>'+
+            '<span class="v '+(saldoNow>=MODAL_TOTAL?'green':'red')+'">'+fmtSigned(saldoNow)+'</span></div>'+
+            '<div class="sub">Return: <span class="'+(returnPct>=0?'green':'red')+'">'+(returnPct>=0?'+':'')+returnPct.toFixed(1)+'%</span></div>'
+          : '<div class="sub" style="margin-top:6px;">isi modal dulu buat liat saldo</div>')+
       '</div>'+
       '<div class="stat-card"><div class="stat-row"><span class="t">Profit and Loss</span></div>'+
         '<div class="detail-row"><span class="k">Total Profit</span><span class="v green">'+fmtAbs(totalProfit)+'</span></div>'+
@@ -780,16 +730,11 @@ function renderAnalyticsHTML(){
 }
 
 // ---------- screen dispatcher ----------
-var navDir = 0; // 1 = maju (geser ke kiri), -1 = mundur (geser ke kanan), 0 = fade biasa
 function renderScreen(){
   var el = document.getElementById('screen');
-  if(currentTab==='analytics'){ el.innerHTML = renderAnalyticsHTML(); }
-  else if(selectedDate){ el.innerHTML = renderDayDetailHTML(selectedDate); }
-  else { el.innerHTML = renderCalendarHTML(); }
-  el.classList.remove('anim-fade','anim-slide-fwd','anim-slide-back');
-  void el.offsetWidth; // restart animasi
-  el.classList.add(navDir===1?'anim-slide-fwd':navDir===-1?'anim-slide-back':'anim-fade');
-  navDir = 0;
+  if(currentTab==='analytics'){ el.innerHTML = renderAnalyticsHTML(); return; }
+  if(selectedDate){ el.innerHTML = renderDayDetailHTML(selectedDate); return; }
+  el.innerHTML = renderCalendarHTML();
 }
 function setActiveNav(){
   document.getElementById('navCal').classList.toggle('active', currentTab==='calendar');
@@ -880,19 +825,6 @@ function setAppHeight(){
 window.addEventListener('resize', setAppHeight);
 window.addEventListener('orientationchange', setAppHeight);
 
-// jaring pengaman anti-zoom buat webview wrapper apk yg kadang gak nurut meta viewport / CSS touch-action
-document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, {passive:false});
-document.addEventListener('gesturechange', function(e){ e.preventDefault(); }, {passive:false});
-document.addEventListener('touchmove', function(e){ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
-(function(){
-  var lastTouchEnd = 0;
-  document.addEventListener('touchend', function(e){
-    var now = Date.now();
-    if(now - lastTouchEnd <= 300) e.preventDefault();
-    lastTouchEnd = now;
-  }, {passive:false});
-})();
-
 document.addEventListener('DOMContentLoaded', function(){
   setAppHeight();
   document.getElementById('navCal').onclick = function(){ currentTab='calendar'; selectedDate=null; setActiveNav(); renderScreen(); };
@@ -906,14 +838,14 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!t) return;
     var action = t.dataset.action;
     if(action==='set-period'){ calPeriod = t.dataset.period; renderScreen(); }
-    else if(action==='prev-month'){ viewMonth--; if(viewMonth<0){viewMonth=11; viewYear--;} navDir=-1; renderScreen(); }
-    else if(action==='next-month'){ viewMonth++; if(viewMonth>11){viewMonth=0; viewYear++;} navDir=1; renderScreen(); }
-    else if(action==='prev-week'){ viewWeekStart.setDate(viewWeekStart.getDate()-7); navDir=-1; renderScreen(); }
-    else if(action==='next-week'){ viewWeekStart.setDate(viewWeekStart.getDate()+7); navDir=1; renderScreen(); }
+    else if(action==='prev-month'){ viewMonth--; if(viewMonth<0){viewMonth=11; viewYear--;} renderScreen(); }
+    else if(action==='next-month'){ viewMonth++; if(viewMonth>11){viewMonth=0; viewYear++;} renderScreen(); }
+    else if(action==='prev-week'){ viewWeekStart.setDate(viewWeekStart.getDate()-7); renderScreen(); }
+    else if(action==='next-week'){ viewWeekStart.setDate(viewWeekStart.getDate()+7); renderScreen(); }
     else if(action==='open-month'){ viewMonth = parseInt(t.dataset.month); calPeriod='month'; renderScreen(); }
     else if(action==='open-year'){ viewYear = parseInt(t.dataset.year); calPeriod='year'; renderScreen(); }
-    else if(action==='open-day'){ selectedDate = t.dataset.date; navDir=1; setActiveNav(); renderScreen(); }
-    else if(action==='back-day'){ selectedDate = null; navDir=-1; setActiveNav(); renderScreen(); }
+    else if(action==='open-day'){ selectedDate = t.dataset.date; setActiveNav(); renderScreen(); }
+    else if(action==='back-day'){ selectedDate = null; setActiveNav(); renderScreen(); }
     else if(action==='edit-trade'){ openForm('edit', parseInt(t.dataset.row)); }
     else if(action==='delete-trade'){
       if(confirm('Hapus trade ini?')){
