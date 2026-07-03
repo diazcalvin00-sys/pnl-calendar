@@ -91,7 +91,8 @@ input,textarea,select{
   align-items:center;justify-content:center;cursor:pointer;padding:3px;text-align:center;gap:2px;overflow:hidden;}
 .day-cell.empty{background:transparent;cursor:default;}
 .day-cell .dnum{font-size:13px;color:var(--muted);line-height:1.1;}
-.day-cell .dpnl{font-size:9.5px;font-weight:700;margin-top:1px;line-height:1.1;white-space:nowrap;}
+.day-cell .dpnl{font-size:9.5px;font-weight:700;margin-top:1px;line-height:1.1;white-space:nowrap;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;}
 .day-cell .dcount{font-size:8px;color:var(--muted);line-height:1.1;}
 .day-cell.profit{background:var(--green-soft);}
 .day-cell.profit .dpnl{color:var(--green);}
@@ -158,6 +159,19 @@ input,textarea,select{
 .eqarea{opacity:0.14;}
 .eqzero{stroke:var(--line);stroke-width:1;stroke-dasharray:3,3;}
 .eqlabels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;}
+
+#screen{opacity:0;transform:translateY(6px);}
+#screen.screen-enter{animation:screenIn 0.28s ease-out forwards;}
+@keyframes screenIn{
+  from{opacity:0;transform:translateY(6px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.eqline{opacity:1;}
+.eqarea{opacity:0;animation:eqFadeIn 0.6s ease-out forwards;animation-delay:0.5s;}
+@keyframes eqFadeIn{ to{opacity:0.14;} }
+.eqchart circle{opacity:0;animation:eqDotIn 0.3s ease-out forwards;animation-delay:0.9s;}
+@keyframes eqDotIn{ to{opacity:1;} }
 .detail-row:last-child{border-bottom:none;}
 .detail-row .k{color:var(--muted);}
 .detail-row .v{font-weight:700;}
@@ -732,9 +746,28 @@ function renderAnalyticsHTML(){
 // ---------- screen dispatcher ----------
 function renderScreen(){
   var el = document.getElementById('screen');
-  if(currentTab==='analytics'){ el.innerHTML = renderAnalyticsHTML(); return; }
-  if(selectedDate){ el.innerHTML = renderDayDetailHTML(selectedDate); return; }
-  el.innerHTML = renderCalendarHTML();
+  var html;
+  if(currentTab==='analytics') html = renderAnalyticsHTML();
+  else if(selectedDate) html = renderDayDetailHTML(selectedDate);
+  else html = renderCalendarHTML();
+  el.innerHTML = html;
+  el.classList.remove('screen-enter');
+  void el.offsetWidth; // reflow paksa biar animasi ke-restart tiap render
+  el.classList.add('screen-enter');
+  if(currentTab==='analytics') animateEquityCurve();
+}
+function animateEquityCurve(){
+  var path = document.querySelector('.eqline');
+  if(!path) return;
+  try{
+    var len = path.getTotalLength();
+    path.style.transition = 'none';
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.getBoundingClientRect(); // paksa reflow
+    path.style.transition = 'stroke-dashoffset 0.9s ease-out';
+    path.style.strokeDashoffset = '0';
+  } catch(e){}
 }
 function setActiveNav(){
   document.getElementById('navCal').classList.toggle('active', currentTab==='calendar');
